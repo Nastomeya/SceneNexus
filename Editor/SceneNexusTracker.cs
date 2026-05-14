@@ -1,18 +1,24 @@
 using System;
+using System.IO;
+using UnityEditor;
 using UnityEditor.SceneManagement;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace JCTool.SceneNexus
 {
     /// <summary>
     /// Automatically tracks scene open events across the entire editor session.
-    /// Uses [InitializeOnLoad] to hook into EditorSceneManager.sceneOpened
+    /// Uses [InitializeOnLoadMethod] to hook into EditorSceneManager.sceneOpened
     /// regardless of how the scene was opened (menu, project window, script, etc).
     /// </summary>
     public static class SceneNexusTracker
     {
         /// <summary>Raised after a scene open has been recorded to the JSON data.</summary>
         public static event Action OnSceneTracked;
+
+        private const int ThumbnailWidth = 160;
+        private const int ThumbnailHeight = 90;
 
         [UnityEditor.InitializeOnLoadMethod]
         private static void Init()
@@ -32,7 +38,56 @@ namespace JCTool.SceneNexus
             data.RecordSceneOpen(scene.path);
             data.Save();
 
+            // Capture a thumbnail after the scene has rendered
+            string pathCopy = scene.path;
+#pragma warning disable UDR0005 // False positive: delayCall is self-clearing
+            EditorApplication.delayCall += () =>
+            {
+                EditorApplication.delayCall += () => CaptureSceneThumbnail(pathCopy);
+            };
+#pragma warning restore UDR0005
+
             OnSceneTracked?.Invoke();
+        }
+
+        private static void CaptureSceneThumbnail(string scenePath)
+        {
+            try
+            {
+                var sceneView = SceneView.lastActiveSceneView;
+                if (sceneView == null || sceneView.camera == null) return;
+
+                var cam = sceneView.camera;
+                var rt = RenderTexture.GetTemporary(ThumbnailWidth, ThumbnailHeight, 24);
+
+                cam.targetTexture = rt;
+                cam.Render();
+
+                var prev = RenderTexture.active;
+                RenderTexture.active = rt;
+
+                var tex = new Texture2D(ThumbnailWidth, ThumbnailHeight, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, ThumbnailWidth, ThumbnailHeight), 0, 0);
+                tex.Apply();
+
+                cam.targetTexture = null;
+                RenderTexture.active = prev;
+                RenderTexture.ReleaseTemporary(rt);
+
+                byte[] png = tex.EncodeToPNG();
+                UnityEngine.Object.DestroyImmediate(tex);
+
+                string thumbDir = SceneNexusData.ThumbnailDirectory;
+                if (!Directory.Exists(thumbDir))
+                    Directory.CreateDirectory(thumbDir);
+
+                string thumbPath = SceneNexusData.GetThumbnailPath(scenePath);
+                File.WriteAllBytes(thumbPath, png);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[SceneNexus] Failed to capture thumbnail: {e.Message}");
+            }
         }
     }
 }

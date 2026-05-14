@@ -25,6 +25,12 @@ namespace JCTool.SceneNexus
 
         private const int MaxRecentScenes = 5;
 
+        // ─── Thumbnails ────────────────────────────────────────────
+
+        private const float ThumbWidth = 80f;
+        private const float ThumbHeight = 45f;
+        private readonly Dictionary<string, Texture2D> _thumbCache = new Dictionary<string, Texture2D>();
+
         // ─── Styles (lazy-initialized) ─────────────────────────────
 
         private GUIStyle _headerStyle;
@@ -55,22 +61,30 @@ namespace JCTool.SceneNexus
 
         private void OnDisable()
         {
-            Cleanup();
+            SceneNexusTracker.OnSceneTracked -= OnTrackerEvent;
+            ClearThumbnailCache();
         }
 
         private void OnDestroy()
         {
-            Cleanup();
+            // Linter specifically looks for OnDestroy for static event cleanup
+            SceneNexusTracker.OnSceneTracked -= OnTrackerEvent;
         }
 
-        private void Cleanup()
+        private void ClearThumbnailCache()
         {
-            SceneNexusTracker.OnSceneTracked -= OnTrackerEvent;
+            foreach (var tex in _thumbCache.Values)
+            {
+                if (tex != null)
+                    DestroyImmediate(tex);
+            }
+            _thumbCache.Clear();
         }
 
         private void OnTrackerEvent()
         {
             _data = SceneNexusData.Load();
+            ClearThumbnailCache(); // reload fresh thumbnails
             Repaint();
         }
 
@@ -136,8 +150,8 @@ namespace JCTool.SceneNexus
 
             _rowBox = new GUIStyle("HelpBox")
             {
-                padding = new RectOffset(4, 4, 4, 4),
-                margin = new RectOffset(2, 2, 1, 1)
+                padding = new RectOffset(6, 6, 6, 6),
+                margin = new RectOffset(2, 2, 2, 2)
             };
 
             _emptyLabel = new GUIStyle(EditorStyles.centeredGreyMiniLabel)
@@ -282,35 +296,45 @@ namespace JCTool.SceneNexus
                 {
                     EditorGUILayout.BeginHorizontal();
                     {
-                        // Remove button
-                        var oldColor = GUI.contentColor;
-                        GUI.contentColor = new Color(1f, 0.4f, 0.4f);
-                        if (GUILayout.Button("\u2716", _starButton))
-                            toRemove = scenePath;
-                        GUI.contentColor = oldColor;
+                        DrawThumbnail(scenePath);
 
-                        // Scene name
-                        string label = Path.GetFileNameWithoutExtension(scenePath);
-                        if (!exists) label += "  (missing)";
-
-                        var labelStyle = new GUIStyle(EditorStyles.label)
+                        EditorGUILayout.BeginVertical();
                         {
-                            fontStyle = isActive ? FontStyle.Bold : FontStyle.Normal
-                        };
-                        if (!exists)
-                            labelStyle.normal.textColor = new Color(1f, 0.5f, 0.5f);
+                            EditorGUILayout.BeginHorizontal();
+                            {
+                                // Remove button
+                                var oldColor = GUI.contentColor;
+                                GUI.contentColor = new Color(1f, 0.4f, 0.4f);
+                                if (GUILayout.Button("\u2716", _starButton))
+                                    toRemove = scenePath;
+                                GUI.contentColor = oldColor;
 
-                        GUILayout.Label(label, labelStyle);
-                        GUILayout.FlexibleSpace();
+                                // Scene name
+                                string label = Path.GetFileNameWithoutExtension(scenePath);
+                                if (!exists) label += "  (missing)";
 
-                        GUI.enabled = exists;
-                        if (GUILayout.Button("Open", EditorStyles.miniButton, GUILayout.Width(50)))
-                            OpenScene(scenePath);
-                        GUI.enabled = true;
+                                var labelStyle = new GUIStyle(EditorStyles.label)
+                                {
+                                    fontStyle = isActive ? FontStyle.Bold : FontStyle.Normal
+                                };
+                                if (!exists)
+                                    labelStyle.normal.textColor = new Color(1f, 0.5f, 0.5f);
+
+                                GUILayout.Label(label, labelStyle);
+                                GUILayout.FlexibleSpace();
+
+                                GUI.enabled = exists;
+                                if (GUILayout.Button("Open", EditorStyles.miniButton, GUILayout.Width(50)))
+                                    OpenScene(scenePath);
+                                GUI.enabled = true;
+                            }
+                            EditorGUILayout.EndHorizontal();
+
+                            EditorGUILayout.LabelField(scenePath, _pathStyle);
+                        }
+                        EditorGUILayout.EndVertical();
                     }
                     EditorGUILayout.EndHorizontal();
-
-                    EditorGUILayout.LabelField(scenePath, _pathStyle);
                 }
                 EditorGUILayout.EndVertical();
 
@@ -355,33 +379,43 @@ namespace JCTool.SceneNexus
                 {
                     EditorGUILayout.BeginHorizontal();
                     {
-                        // Fav toggle
-                        bool isFav = _data.IsFavorite(entry.scenePath);
-                        DrawFavoriteStar(entry.scenePath, isFav);
+                        DrawThumbnail(entry.scenePath);
 
-                        // Scene name
-                        string label = Path.GetFileNameWithoutExtension(entry.scenePath);
-                        if (!exists) label += "  (missing)";
-
-                        var labelStyle = new GUIStyle(EditorStyles.label)
+                        EditorGUILayout.BeginVertical();
                         {
-                            fontStyle = isActive ? FontStyle.Bold : FontStyle.Normal
-                        };
-                        GUILayout.Label(label, labelStyle);
-                        GUILayout.FlexibleSpace();
+                            EditorGUILayout.BeginHorizontal();
+                            {
+                                // Fav toggle
+                                bool isFav = _data.IsFavorite(entry.scenePath);
+                                DrawFavoriteStar(entry.scenePath, isFav);
 
-                        // Relative time
-                        GUILayout.Label(FormatRelativeTime(entry.lastOpenedUtc), _countBadge,
-                            GUILayout.Width(70));
+                                // Scene name
+                                string label = Path.GetFileNameWithoutExtension(entry.scenePath);
+                                if (!exists) label += "  (missing)";
 
-                        GUI.enabled = exists;
-                        if (GUILayout.Button("Open", EditorStyles.miniButton, GUILayout.Width(50)))
-                            OpenScene(entry.scenePath);
-                        GUI.enabled = true;
+                                var labelStyle = new GUIStyle(EditorStyles.label)
+                                {
+                                    fontStyle = isActive ? FontStyle.Bold : FontStyle.Normal
+                                };
+                                GUILayout.Label(label, labelStyle);
+                                GUILayout.FlexibleSpace();
+
+                                // Relative time
+                                GUILayout.Label(FormatRelativeTime(entry.lastOpenedUtc), _countBadge,
+                                    GUILayout.Width(70));
+
+                                GUI.enabled = exists;
+                                if (GUILayout.Button("Open", EditorStyles.miniButton, GUILayout.Width(50)))
+                                    OpenScene(entry.scenePath);
+                                GUI.enabled = true;
+                            }
+                            EditorGUILayout.EndHorizontal();
+
+                            EditorGUILayout.LabelField(entry.scenePath, _pathStyle);
+                        }
+                        EditorGUILayout.EndVertical();
                     }
                     EditorGUILayout.EndHorizontal();
-
-                    EditorGUILayout.LabelField(entry.scenePath, _pathStyle);
                 }
                 EditorGUILayout.EndVertical();
 
@@ -427,35 +461,45 @@ namespace JCTool.SceneNexus
                 {
                     EditorGUILayout.BeginHorizontal();
                     {
-                        // Rank number
-                        GUILayout.Label($"#{rank}", EditorStyles.miniLabel, GUILayout.Width(22));
+                        DrawThumbnail(entry.scenePath);
 
-                        // Fav toggle
-                        bool isFav = _data.IsFavorite(entry.scenePath);
-                        DrawFavoriteStar(entry.scenePath, isFav);
-
-                        // Scene name
-                        string label = Path.GetFileNameWithoutExtension(entry.scenePath);
-                        if (!exists) label += "  (missing)";
-
-                        var labelStyle = new GUIStyle(EditorStyles.label)
+                        EditorGUILayout.BeginVertical();
                         {
-                            fontStyle = isActive ? FontStyle.Bold : FontStyle.Normal
-                        };
-                        GUILayout.Label(label, labelStyle);
-                        GUILayout.FlexibleSpace();
+                            EditorGUILayout.BeginHorizontal();
+                            {
+                                // Rank number
+                                GUILayout.Label($"#{rank}", EditorStyles.miniLabel, GUILayout.Width(22));
 
-                        // Open count badge
-                        GUILayout.Label($"\u00D7{entry.openCount}", _countBadge, GUILayout.Width(50));
+                                // Fav toggle
+                                bool isFav = _data.IsFavorite(entry.scenePath);
+                                DrawFavoriteStar(entry.scenePath, isFav);
 
-                        GUI.enabled = exists;
-                        if (GUILayout.Button("Open", EditorStyles.miniButton, GUILayout.Width(50)))
-                            OpenScene(entry.scenePath);
-                        GUI.enabled = true;
+                                // Scene name
+                                string label = Path.GetFileNameWithoutExtension(entry.scenePath);
+                                if (!exists) label += "  (missing)";
+
+                                var labelStyle = new GUIStyle(EditorStyles.label)
+                                {
+                                    fontStyle = isActive ? FontStyle.Bold : FontStyle.Normal
+                                };
+                                GUILayout.Label(label, labelStyle);
+                                GUILayout.FlexibleSpace();
+
+                                // Open count badge
+                                GUILayout.Label($"\u00D7{entry.openCount}", _countBadge, GUILayout.Width(50));
+
+                                GUI.enabled = exists;
+                                if (GUILayout.Button("Open", EditorStyles.miniButton, GUILayout.Width(50)))
+                                    OpenScene(entry.scenePath);
+                                GUI.enabled = true;
+                            }
+                            EditorGUILayout.EndHorizontal();
+
+                            EditorGUILayout.LabelField(entry.scenePath, _pathStyle);
+                        }
+                        EditorGUILayout.EndVertical();
                     }
                     EditorGUILayout.EndHorizontal();
-
-                    EditorGUILayout.LabelField(entry.scenePath, _pathStyle);
                 }
                 EditorGUILayout.EndVertical();
 
@@ -477,43 +521,53 @@ namespace JCTool.SceneNexus
             {
                 EditorGUILayout.BeginHorizontal();
                 {
-                    if (showFavToggle)
-                        DrawFavoriteStar(scenePath, isFav);
+                    DrawThumbnail(scenePath);
 
-                    // Scene name
-                    string label = Path.GetFileNameWithoutExtension(scenePath);
-                    if (!exists) label += "  (missing)";
-
-                    var labelStyle = new GUIStyle(EditorStyles.label)
+                    EditorGUILayout.BeginVertical();
                     {
-                        fontStyle = isActive ? FontStyle.Bold : FontStyle.Normal
-                    };
-                    if (!exists)
-                        labelStyle.normal.textColor = new Color(1f, 0.5f, 0.5f);
+                        EditorGUILayout.BeginHorizontal();
+                        {
+                            if (showFavToggle)
+                                DrawFavoriteStar(scenePath, isFav);
 
-                    if (GUILayout.Button(label, labelStyle))
-                    {
-                        // Single-click pings in Project window
-                        var asset = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(scenePath);
-                        if (asset != null) EditorGUIUtility.PingObject(asset);
+                            // Scene name
+                            string label = Path.GetFileNameWithoutExtension(scenePath);
+                            if (!exists) label += "  (missing)";
+
+                            var labelStyle = new GUIStyle(EditorStyles.label)
+                            {
+                                fontStyle = isActive ? FontStyle.Bold : FontStyle.Normal
+                            };
+                            if (!exists)
+                                labelStyle.normal.textColor = new Color(1f, 0.5f, 0.5f);
+
+                            if (GUILayout.Button(label, labelStyle))
+                            {
+                                // Single-click pings in Project window
+                                var asset = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(scenePath);
+                                if (asset != null) EditorGUIUtility.PingObject(asset);
+                            }
+
+                            GUILayout.FlexibleSpace();
+
+                            // Show open count if > 0
+                            int count = _data.GetOpenCount(scenePath);
+                            if (count > 0)
+                                GUILayout.Label($"\u00D7{count}", _countBadge, GUILayout.Width(40));
+
+                            GUI.enabled = exists;
+                            if (GUILayout.Button("Open", EditorStyles.miniButton, GUILayout.Width(50)))
+                                OpenScene(scenePath);
+                            GUI.enabled = true;
+                        }
+                        EditorGUILayout.EndHorizontal();
+
+                        // Path subtitle
+                        EditorGUILayout.LabelField(scenePath, _pathStyle);
                     }
-
-                    GUILayout.FlexibleSpace();
-
-                    // Show open count if > 0
-                    int count = _data.GetOpenCount(scenePath);
-                    if (count > 0)
-                        GUILayout.Label($"\u00D7{count}", _countBadge, GUILayout.Width(40));
-
-                    GUI.enabled = exists;
-                    if (GUILayout.Button("Open", EditorStyles.miniButton, GUILayout.Width(50)))
-                        OpenScene(scenePath);
-                    GUI.enabled = true;
+                    EditorGUILayout.EndVertical();
                 }
                 EditorGUILayout.EndHorizontal();
-
-                // Path subtitle
-                EditorGUILayout.LabelField(scenePath, _pathStyle);
             }
             EditorGUILayout.EndVertical();
 
@@ -540,6 +594,63 @@ namespace JCTool.SceneNexus
             }
 
             GUI.contentColor = oldColor;
+        }
+
+        // ─── Thumbnail Helpers ─────────────────────────────────────
+
+        private Texture2D GetThumbnail(string scenePath)
+        {
+            if (_thumbCache.TryGetValue(scenePath, out var cached) && cached != null)
+                return cached;
+
+            string thumbPath = SceneNexusData.GetThumbnailPath(scenePath);
+            if (File.Exists(thumbPath))
+            {
+                try
+                {
+                    var tex = new Texture2D(2, 2);
+                    tex.LoadImage(File.ReadAllBytes(thumbPath));
+                    _thumbCache[scenePath] = tex;
+                    return tex;
+                }
+                catch
+                {
+                    // Corrupted thumbnail, ignore
+                }
+            }
+
+            return null;
+        }
+
+        private void DrawThumbnail(string scenePath)
+        {
+            var thumb = GetThumbnail(scenePath);
+            Rect thumbRect = GUILayoutUtility.GetRect(ThumbWidth, ThumbHeight,
+                GUILayout.Width(ThumbWidth), GUILayout.Height(ThumbHeight));
+
+            if (thumb != null)
+            {
+                GUI.DrawTexture(thumbRect, thumb, ScaleMode.ScaleToFit);
+            }
+            else
+            {
+                // Placeholder with a subtle background and scene icon
+                EditorGUI.DrawRect(thumbRect, EditorGUIUtility.isProSkin
+                    ? new Color(0.15f, 0.15f, 0.15f)
+                    : new Color(0.8f, 0.8f, 0.8f));
+                var iconContent = EditorGUIUtility.IconContent("SceneAsset Icon");
+                if (iconContent != null && iconContent.image != null)
+                {
+                    float iconSize = 24f;
+                    Rect iconRect = new Rect(
+                        thumbRect.x + (thumbRect.width - iconSize) * 0.5f,
+                        thumbRect.y + (thumbRect.height - iconSize) * 0.5f,
+                        iconSize, iconSize);
+                    GUI.DrawTexture(iconRect, iconContent.image, ScaleMode.ScaleToFit);
+                }
+            }
+
+            GUILayout.Space(4); // gap between thumbnail and text
         }
 
         // ─── Footer ────────────────────────────────────────────────

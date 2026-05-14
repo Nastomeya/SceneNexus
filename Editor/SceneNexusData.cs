@@ -140,6 +140,18 @@ namespace JCTool.SceneNexus
 
         /// <summary>Returns the path to the JSON data file for display purposes.</summary>
         public static string GetDataFilePath() => DataFilePath;
+
+        // ─── Thumbnails ────────────────────────────────────────────
+
+        public static string ThumbnailDirectory =>
+            Path.Combine(DataDirectory, "Thumbnails");
+
+        /// <summary>Returns the PNG thumbnail path for a given scene asset path.</summary>
+        public static string GetThumbnailPath(string scenePath)
+        {
+            string safeName = scenePath.Replace("/", "_").Replace("\\", "_").Replace(".unity", "");
+            return Path.Combine(ThumbnailDirectory, safeName + ".png");
+        }
     }
 
     [Serializable]
