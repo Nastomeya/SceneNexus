@@ -54,24 +54,34 @@ namespace JCTool.SceneNexus
         {
             try
             {
-                var sceneView = SceneView.lastActiveSceneView;
-                if (sceneView == null || sceneView.camera == null) return;
+                Camera cam = Camera.main;
+                if (cam == null)
+                    cam = UnityEngine.Object.FindObjectOfType<Camera>();
 
-                var cam = sceneView.camera;
+                if (cam == null)
+                {
+                    var sceneView = SceneView.lastActiveSceneView;
+                    if (sceneView != null)
+                        cam = sceneView.camera;
+                }
+
+                if (cam == null) return;
+
                 var rt = RenderTexture.GetTemporary(ThumbnailWidth, ThumbnailHeight, 24);
+                var prevTarget = cam.targetTexture;
 
                 cam.targetTexture = rt;
                 cam.Render();
 
-                var prev = RenderTexture.active;
+                var prevActive = RenderTexture.active;
                 RenderTexture.active = rt;
 
                 var tex = new Texture2D(ThumbnailWidth, ThumbnailHeight, TextureFormat.RGB24, false);
                 tex.ReadPixels(new Rect(0, 0, ThumbnailWidth, ThumbnailHeight), 0, 0);
                 tex.Apply();
 
-                cam.targetTexture = null;
-                RenderTexture.active = prev;
+                cam.targetTexture = prevTarget;
+                RenderTexture.active = prevActive;
                 RenderTexture.ReleaseTemporary(rt);
 
                 byte[] png = tex.EncodeToPNG();

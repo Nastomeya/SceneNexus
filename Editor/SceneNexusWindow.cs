@@ -40,6 +40,7 @@ namespace JCTool.SceneNexus
         private GUIStyle _rowBox;
         private GUIStyle _emptyLabel;
         private bool _stylesReady;
+        private GUILayoutOption sceneLayoutOption = GUILayout.MinHeight(80f);
 
         // ─── Menu Entry ────────────────────────────────────────────
 
@@ -178,9 +179,9 @@ namespace JCTool.SceneNexus
             {
                 switch (_currentTab)
                 {
-                    case Tab.AllScenes:  DrawAllScenes();  break;
-                    case Tab.Favorites:  DrawFavorites();  break;
-                    case Tab.Recent:     DrawRecent();     break;
+                    case Tab.AllScenes: DrawAllScenes(); break;
+                    case Tab.Favorites: DrawFavorites(); break;
+                    case Tab.Recent: DrawRecent(); break;
                     case Tab.MostOpened: DrawMostOpened(); break;
                 }
             }
@@ -292,7 +293,7 @@ namespace JCTool.SceneNexus
                 bool isActive = scenePath == currentScenePath;
                 bool exists = File.Exists(scenePath);
 
-                Rect rowRect = EditorGUILayout.BeginVertical(_rowBox);
+                Rect rowRect = EditorGUILayout.BeginVertical(_rowBox, sceneLayoutOption);
                 {
                     EditorGUILayout.BeginHorizontal();
                     {
@@ -375,7 +376,7 @@ namespace JCTool.SceneNexus
                 bool isActive = entry.scenePath == currentScenePath;
                 bool exists = File.Exists(entry.scenePath);
 
-                Rect rowRect = EditorGUILayout.BeginVertical(_rowBox);
+                Rect rowRect = EditorGUILayout.BeginVertical(_rowBox, sceneLayoutOption);
                 {
                     EditorGUILayout.BeginHorizontal();
                     {
@@ -457,7 +458,7 @@ namespace JCTool.SceneNexus
                 bool isActive = entry.scenePath == currentScenePath;
                 bool exists = File.Exists(entry.scenePath);
 
-                Rect rowRect = EditorGUILayout.BeginVertical(_rowBox);
+                Rect rowRect = EditorGUILayout.BeginVertical(_rowBox, sceneLayoutOption);
                 {
                     EditorGUILayout.BeginHorizontal();
                     {
@@ -517,7 +518,7 @@ namespace JCTool.SceneNexus
         {
             bool exists = File.Exists(scenePath);
 
-            Rect rowRect = EditorGUILayout.BeginVertical(_rowBox);
+            Rect rowRect = EditorGUILayout.BeginVertical(_rowBox, sceneLayoutOption);
             {
                 EditorGUILayout.BeginHorizontal();
                 {
@@ -767,10 +768,10 @@ namespace JCTool.SceneNexus
 
             TimeSpan elapsed = DateTime.UtcNow - utc;
 
-            if (elapsed.TotalSeconds < 60)  return "Just now";
-            if (elapsed.TotalMinutes < 60)  return $"{(int)elapsed.TotalMinutes}m ago";
-            if (elapsed.TotalHours < 24)    return $"{(int)elapsed.TotalHours}h ago";
-            if (elapsed.TotalDays < 7)      return $"{(int)elapsed.TotalDays}d ago";
+            if (elapsed.TotalSeconds < 60) return "Just now";
+            if (elapsed.TotalMinutes < 60) return $"{(int)elapsed.TotalMinutes}m ago";
+            if (elapsed.TotalHours < 24) return $"{(int)elapsed.TotalHours}h ago";
+            if (elapsed.TotalDays < 7) return $"{(int)elapsed.TotalDays}d ago";
 
             return utc.ToLocalTime().ToString("MMM dd");
         }
