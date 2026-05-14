@@ -1,0 +1,152 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace JCTool.SceneNexus
+{
+    [Serializable]
+    public class SceneNexusData
+    {
+        public List<string> favoriteScenes = new List<string>();
+        public List<SceneHistoryEntry> history = new List<SceneHistoryEntry>();
+
+        // ─── Persistence ───────────────────────────────────────────
+
+        private static string DataDirectory =>
+            Path.Combine(Application.dataPath, "..", "Library", "SceneNexus");
+
+        private static string DataFilePath =>
+            Path.Combine(DataDirectory, "SceneNexusData.json");
+
+        public static SceneNexusData Load()
+        {
+            try
+            {
+                if (File.Exists(DataFilePath))
+                {
+                    string json = File.ReadAllText(DataFilePath);
+                    var data = JsonUtility.FromJson<SceneNexusData>(json);
+                    return data ?? new SceneNexusData();
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[SceneNexus] Failed to load data, creating new: {e.Message}");
+            }
+            return new SceneNexusData();
+        }
+
+        public void Save()
+        {
+            try
+            {
+                if (!Directory.Exists(DataDirectory))
+                    Directory.CreateDirectory(DataDirectory);
+
+                string json = JsonUtility.ToJson(this, true);
+                File.WriteAllText(DataFilePath, json);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[SceneNexus] Failed to save data: {e.Message}");
+            }
+        }
+
+        // ─── History ───────────────────────────────────────────────
+
+        public void RecordSceneOpen(string scenePath)
+        {
+            if (string.IsNullOrEmpty(scenePath)) return;
+
+            var entry = history.Find(e => e.scenePath == scenePath);
+            if (entry == null)
+            {
+                entry = new SceneHistoryEntry { scenePath = scenePath };
+                history.Add(entry);
+            }
+
+            entry.openCount++;
+            entry.lastOpenedUtc = DateTime.UtcNow.ToString("o");
+        }
+
+        public List<SceneHistoryEntry> GetRecentScenes(int max = 5)
+        {
+            var sorted = new List<SceneHistoryEntry>(history);
+            sorted.Sort((a, b) =>
+                string.Compare(b.lastOpenedUtc, a.lastOpenedUtc, StringComparison.Ordinal));
+
+            if (sorted.Count > max)
+                sorted.RemoveRange(max, sorted.Count - max);
+
+            return sorted;
+        }
+
+        public List<SceneHistoryEntry> GetMostOpenedScenes()
+        {
+            var sorted = new List<SceneHistoryEntry>(history);
+            sorted.Sort((a, b) => b.openCount.CompareTo(a.openCount));
+            return sorted;
+        }
+
+        public void ClearHistory()
+        {
+            history.Clear();
+        }
+
+        public void RemoveHistoryEntry(string scenePath)
+        {
+            history.RemoveAll(e => e.scenePath == scenePath);
+        }
+
+        // ─── Favorites ────────────────────────────────────────────
+
+        public bool IsFavorite(string scenePath)
+        {
+            return favoriteScenes.Contains(scenePath);
+        }
+
+        public void ToggleFavorite(string scenePath)
+        {
+            if (IsFavorite(scenePath))
+                favoriteScenes.Remove(scenePath);
+            else
+                favoriteScenes.Add(scenePath);
+        }
+
+        public void ClearFavorites()
+        {
+            favoriteScenes.Clear();
+        }
+
+        public void RemoveFavorite(string scenePath)
+        {
+            favoriteScenes.Remove(scenePath);
+        }
+
+        // ─── Utility ──────────────────────────────────────────────
+
+        public int GetOpenCount(string scenePath)
+        {
+            var entry = history.Find(e => e.scenePath == scenePath);
+            return entry?.openCount ?? 0;
+        }
+
+        public void ClearAllData()
+        {
+            history.Clear();
+            favoriteScenes.Clear();
+        }
+
+        /// <summary>Returns the path to the JSON data file for display purposes.</summary>
+        public static string GetDataFilePath() => DataFilePath;
+    }
+
+    [Serializable]
+    public class SceneHistoryEntry
+    {
+        public string scenePath;
+        public int openCount;
+        public string lastOpenedUtc;
+    }
+}
