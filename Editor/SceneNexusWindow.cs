@@ -26,8 +26,8 @@ namespace JCTool.SceneNexus
 
         // ─── Thumbnails ────────────────────────────────────────────
 
-        private const float ThumbWidth = 80f;
-        private const float ThumbHeight = 45f;
+        private const float ThumbWidth = 120f;
+        private const float ThumbHeight = ThumbWidth / 1.77778f;
         private readonly Dictionary<string, Texture2D> _thumbCache = new Dictionary<string, Texture2D>();
 
         // ─── Styles (lazy-initialized) ─────────────────────────────
@@ -299,7 +299,7 @@ namespace JCTool.SceneNexus
                     _emptyLabel);
                 return;
             }
-            
+
             DrawSceneList(recent);
         }
 
