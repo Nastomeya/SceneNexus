@@ -1,6 +1,6 @@
 {
   "name": "com.jctool.scenenexus",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "displayName": "Scene Nexus",
   "description": "A powerful Unity Editor tool for tracking, managing, and quickly navigating your recent, favorite, and most opened scenes with visual thumbnails.",
   "unity": "2022.3",
@@ -12,6 +12,7 @@
     "utility"
   ],
   "author": {
-    "name": "JCTool"
+    "name": "JCTool",    
+	"email": "jctoolservice@gmail.com"
   }
 }

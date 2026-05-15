@@ -15,6 +15,7 @@ namespace JCTool.SceneNexus
         private enum Tab { AllScenes, Favorites, Recent, MostOpened }
 
         private Tab _currentTab = Tab.AllScenes;
+        private Tab _frameTab = Tab.AllScenes;
         private SceneNexusData _data;
         private string _searchQuery = "";
         private Vector2 _scrollPos;
@@ -170,13 +171,18 @@ namespace JCTool.SceneNexus
         {
             EnsureStyles();
 
+            // Lock the tab for this frame to prevent "Invalid GUILayout state" errors
+            // caused by UI structure changing between Layout and Repaint events.
+            if (Event.current.type == EventType.Layout)
+                _frameTab = _currentTab;
+
             DrawHeader();
             DrawSearchBar();
             DrawTabBar();
 
             _scrollPos = EditorGUILayout.BeginScrollView(_scrollPos);
             {
-                switch (_currentTab)
+                switch (_frameTab)
                 {
                     case Tab.AllScenes: DrawAllScenes(); break;
                     case Tab.Favorites: DrawFavorites(); break;
@@ -212,7 +218,7 @@ namespace JCTool.SceneNexus
 
         private void DrawSearchBar()
         {
-            if (_currentTab == Tab.Recent) return;
+            if (_frameTab == Tab.Recent) return;
 
             EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
             {
@@ -556,7 +562,7 @@ namespace JCTool.SceneNexus
                 {
                     GUILayout.FlexibleSpace();
 
-                    switch (_currentTab)
+                    switch (_frameTab)
                     {
                         case Tab.Favorites:
                             if (_data.favoriteScenes.Count > 0 &&
