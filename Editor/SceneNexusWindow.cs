@@ -18,10 +18,9 @@ namespace JCTool.SceneNexus
         private SceneNexusData _data;
         private string _searchQuery = "";
         private Vector2 _scrollPos;
-        private List<string> _allScenePaths = new List<string>();
+        private readonly List<string> _allScenePaths = new();
 
-        private static readonly string[] TabLabels =
-            { "All Scenes", "\u2605 Favorites", "\u23F1 Recent", "\u2191 Most Opened" };
+        private static readonly string[] TabLabels = { "All Scenes", "\u2605 Favorites", "\u23F1 Recent", "\u2191 Most Opened" };
 
         private const int MaxRecentScenes = 5;
 
@@ -255,15 +254,7 @@ namespace JCTool.SceneNexus
                 return;
             }
 
-            string currentScenePath = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;
-
-            foreach (string scenePath in filtered)
-            {
-                bool isActive = scenePath == currentScenePath;
-                bool isFav = _data.IsFavorite(scenePath);
-
-                DrawSceneRow(scenePath, isActive, isFav, showFavToggle: true);
-            }
+            DrawSceneList(filtered);
         }
 
         // ═══════════════════════════════════════════════════════════
@@ -285,67 +276,7 @@ namespace JCTool.SceneNexus
                 return;
             }
 
-            string currentScenePath = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;
-            string toRemove = null;
-
-            foreach (string scenePath in filtered)
-            {
-                bool isActive = scenePath == currentScenePath;
-                bool exists = File.Exists(scenePath);
-
-                Rect rowRect = EditorGUILayout.BeginVertical(_rowBox, sceneLayoutOption);
-                {
-                    EditorGUILayout.BeginHorizontal();
-                    {
-                        DrawThumbnail(scenePath);
-
-                        EditorGUILayout.BeginVertical();
-                        {
-                            EditorGUILayout.BeginHorizontal();
-                            {
-                                // Remove button
-                                var oldColor = GUI.contentColor;
-                                GUI.contentColor = new Color(1f, 0.4f, 0.4f);
-                                if (GUILayout.Button("\u2716", _starButton))
-                                    toRemove = scenePath;
-                                GUI.contentColor = oldColor;
-
-                                // Scene name
-                                string label = Path.GetFileNameWithoutExtension(scenePath);
-                                if (!exists) label += "  (missing)";
-
-                                var labelStyle = new GUIStyle(EditorStyles.label)
-                                {
-                                    fontStyle = isActive ? FontStyle.Bold : FontStyle.Normal
-                                };
-                                if (!exists)
-                                    labelStyle.normal.textColor = new Color(1f, 0.5f, 0.5f);
-
-                                GUILayout.Label(label, labelStyle);
-                                GUILayout.FlexibleSpace();
-
-                                GUI.enabled = exists;
-                                if (GUILayout.Button("Open", EditorStyles.miniButton, GUILayout.Width(50)))
-                                    OpenScene(scenePath);
-                                GUI.enabled = true;
-                            }
-                            EditorGUILayout.EndHorizontal();
-
-                            EditorGUILayout.LabelField(scenePath, _pathStyle);
-                        }
-                        EditorGUILayout.EndVertical();
-                    }
-                    EditorGUILayout.EndHorizontal();
-                }
-                EditorGUILayout.EndVertical();
-
-                if (isActive)
-                {
-                    EditorGUI.DrawRect(new Rect(rowRect.x, rowRect.y, 3, rowRect.height),
-                        new Color(0.3f, 0.8f, 0.4f));
-                }
-            }
-
+            string toRemove = DrawSceneList(filtered);
             if (toRemove != null)
             {
                 _data.RemoveFavorite(toRemove);
@@ -368,64 +299,8 @@ namespace JCTool.SceneNexus
                     _emptyLabel);
                 return;
             }
-
-            string currentScenePath = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;
-
-            foreach (var entry in recent)
-            {
-                bool isActive = entry.scenePath == currentScenePath;
-                bool exists = File.Exists(entry.scenePath);
-
-                Rect rowRect = EditorGUILayout.BeginVertical(_rowBox, sceneLayoutOption);
-                {
-                    EditorGUILayout.BeginHorizontal();
-                    {
-                        DrawThumbnail(entry.scenePath);
-
-                        EditorGUILayout.BeginVertical();
-                        {
-                            EditorGUILayout.BeginHorizontal();
-                            {
-                                // Fav toggle
-                                bool isFav = _data.IsFavorite(entry.scenePath);
-                                DrawFavoriteStar(entry.scenePath, isFav);
-
-                                // Scene name
-                                string label = Path.GetFileNameWithoutExtension(entry.scenePath);
-                                if (!exists) label += "  (missing)";
-
-                                var labelStyle = new GUIStyle(EditorStyles.label)
-                                {
-                                    fontStyle = isActive ? FontStyle.Bold : FontStyle.Normal
-                                };
-                                GUILayout.Label(label, labelStyle);
-                                GUILayout.FlexibleSpace();
-
-                                // Relative time
-                                GUILayout.Label(FormatRelativeTime(entry.lastOpenedUtc), _countBadge,
-                                    GUILayout.Width(70));
-
-                                GUI.enabled = exists;
-                                if (GUILayout.Button("Open", EditorStyles.miniButton, GUILayout.Width(50)))
-                                    OpenScene(entry.scenePath);
-                                GUI.enabled = true;
-                            }
-                            EditorGUILayout.EndHorizontal();
-
-                            EditorGUILayout.LabelField(entry.scenePath, _pathStyle);
-                        }
-                        EditorGUILayout.EndVertical();
-                    }
-                    EditorGUILayout.EndHorizontal();
-                }
-                EditorGUILayout.EndVertical();
-
-                if (isActive)
-                {
-                    EditorGUI.DrawRect(new Rect(rowRect.x, rowRect.y, 3, rowRect.height),
-                        new Color(0.3f, 0.8f, 0.4f));
-                }
-            }
+            
+            DrawSceneList(recent);
         }
 
         // ═══════════════════════════════════════════════════════════
@@ -449,73 +324,46 @@ namespace JCTool.SceneNexus
                 return;
             }
 
+            DrawSceneList(filtered);
+        }
+
+        // ─── Shared List & Row Drawing ─────────────────────────────
+
+        // Used by Recent and Most Opened
+        private void DrawSceneList(List<SceneHistoryEntry> entries)
+        {
             string currentScenePath = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;
             int rank = 0;
 
-            foreach (var entry in filtered)
+            foreach (var entry in entries)
             {
                 rank++;
-                bool isActive = entry.scenePath == currentScenePath;
-                bool exists = File.Exists(entry.scenePath);
-
-                Rect rowRect = EditorGUILayout.BeginVertical(_rowBox, sceneLayoutOption);
-                {
-                    EditorGUILayout.BeginHorizontal();
-                    {
-                        DrawThumbnail(entry.scenePath);
-
-                        EditorGUILayout.BeginVertical();
-                        {
-                            EditorGUILayout.BeginHorizontal();
-                            {
-                                // Rank number
-                                GUILayout.Label($"#{rank}", EditorStyles.miniLabel, GUILayout.Width(22));
-
-                                // Fav toggle
-                                bool isFav = _data.IsFavorite(entry.scenePath);
-                                DrawFavoriteStar(entry.scenePath, isFav);
-
-                                // Scene name
-                                string label = Path.GetFileNameWithoutExtension(entry.scenePath);
-                                if (!exists) label += "  (missing)";
-
-                                var labelStyle = new GUIStyle(EditorStyles.label)
-                                {
-                                    fontStyle = isActive ? FontStyle.Bold : FontStyle.Normal
-                                };
-                                GUILayout.Label(label, labelStyle);
-                                GUILayout.FlexibleSpace();
-
-                                // Open count badge
-                                GUILayout.Label($"\u00D7{entry.openCount}", _countBadge, GUILayout.Width(50));
-
-                                GUI.enabled = exists;
-                                if (GUILayout.Button("Open", EditorStyles.miniButton, GUILayout.Width(50)))
-                                    OpenScene(entry.scenePath);
-                                GUI.enabled = true;
-                            }
-                            EditorGUILayout.EndHorizontal();
-
-                            EditorGUILayout.LabelField(entry.scenePath, _pathStyle);
-                        }
-                        EditorGUILayout.EndVertical();
-                    }
-                    EditorGUILayout.EndHorizontal();
-                }
-                EditorGUILayout.EndVertical();
-
-                if (isActive)
-                {
-                    EditorGUI.DrawRect(new Rect(rowRect.x, rowRect.y, 3, rowRect.height),
-                        new Color(0.3f, 0.8f, 0.4f));
-                }
+                DrawSceneRow(entry.scenePath, currentScenePath, entry, rank);
             }
         }
 
-        // ─── Shared Row Drawing ────────────────────────────────────
-
-        private void DrawSceneRow(string scenePath, bool isActive, bool isFav, bool showFavToggle)
+        // Used by All Scenes and Favorites
+        // Returns a scene path if the user clicked the Remove (X) button
+        private string DrawSceneList(List<string> paths)
         {
+            string currentScenePath = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;
+            string toRemove = null;
+
+            foreach (var path in paths)
+            {
+                if (DrawSceneRow(path, currentScenePath))
+                {
+                    toRemove = path;
+                }
+            }
+            return toRemove;
+        }
+
+        // Returns true if the remove button was clicked
+        private bool DrawSceneRow(string scenePath, string currentScenePath, SceneHistoryEntry entry = null, int rank = 0)
+        {
+            bool isRemoveRequested = false;
+            bool isActive = scenePath == currentScenePath;
             bool exists = File.Exists(scenePath);
 
             Rect rowRect = EditorGUILayout.BeginVertical(_rowBox, sceneLayoutOption);
@@ -528,10 +376,27 @@ namespace JCTool.SceneNexus
                     {
                         EditorGUILayout.BeginHorizontal();
                         {
-                            if (showFavToggle)
-                                DrawFavoriteStar(scenePath, isFav);
+                            // --- LEFT SIDE OF NAME ---
+                            if (_currentTab == Tab.MostOpened)
+                            {
+                                GUILayout.Label($"#{rank}", EditorStyles.miniLabel, GUILayout.Width(22));
+                            }
 
-                            // Scene name
+                            if (_currentTab == Tab.Favorites)
+                            {
+                                var oldColor = GUI.contentColor;
+                                GUI.contentColor = new Color(1f, 0.4f, 0.4f);
+                                if (GUILayout.Button("\u2716", _starButton))
+                                    isRemoveRequested = true;
+                                GUI.contentColor = oldColor;
+                            }
+                            else
+                            {
+                                bool isFav = _data.IsFavorite(scenePath);
+                                DrawFavoriteStarUI(scenePath, isFav);
+                            }
+
+                            // --- NAME ---
                             string label = Path.GetFileNameWithoutExtension(scenePath);
                             if (!exists) label += "  (missing)";
 
@@ -539,23 +404,41 @@ namespace JCTool.SceneNexus
                             {
                                 fontStyle = isActive ? FontStyle.Bold : FontStyle.Normal
                             };
-                            if (!exists)
-                                labelStyle.normal.textColor = new Color(1f, 0.5f, 0.5f);
+                            if (!exists) labelStyle.normal.textColor = new Color(1f, 0.5f, 0.5f);
 
-                            if (GUILayout.Button(label, labelStyle))
+                            if (_currentTab == Tab.AllScenes)
                             {
-                                // Single-click pings in Project window
-                                var asset = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(scenePath);
-                                if (asset != null) EditorGUIUtility.PingObject(asset);
+                                if (GUILayout.Button(label, labelStyle))
+                                {
+                                    // Single-click pings in Project window
+                                    var asset = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(scenePath);
+                                    if (asset != null) EditorGUIUtility.PingObject(asset);
+                                }
+                            }
+                            else
+                            {
+                                GUILayout.Label(label, labelStyle);
                             }
 
                             GUILayout.FlexibleSpace();
 
-                            // Show open count if > 0
-                            int count = _data.GetOpenCount(scenePath);
-                            if (count > 0)
-                                GUILayout.Label($"\u00D7{count}", _countBadge, GUILayout.Width(40));
+                            // --- RIGHT SIDE OF NAME ---
+                            if (_currentTab == Tab.AllScenes)
+                            {
+                                int count = _data.GetOpenCount(scenePath);
+                                if (count > 0)
+                                    GUILayout.Label($"\u00D7{count}", _countBadge, GUILayout.Width(40));
+                            }
+                            else if (_currentTab == Tab.Recent && entry != null)
+                            {
+                                GUILayout.Label(FormatRelativeTime(entry.lastOpenedUtc), _countBadge, GUILayout.Width(70));
+                            }
+                            else if (_currentTab == Tab.MostOpened && entry != null)
+                            {
+                                GUILayout.Label($"\u00D7{entry.openCount}", _countBadge, GUILayout.Width(50));
+                            }
 
+                            // --- OPEN BUTTON ---
                             GUI.enabled = exists;
                             if (GUILayout.Button("Open", EditorStyles.miniButton, GUILayout.Width(50)))
                                 OpenScene(scenePath);
@@ -563,7 +446,6 @@ namespace JCTool.SceneNexus
                         }
                         EditorGUILayout.EndHorizontal();
 
-                        // Path subtitle
                         EditorGUILayout.LabelField(scenePath, _pathStyle);
                     }
                     EditorGUILayout.EndVertical();
@@ -577,9 +459,11 @@ namespace JCTool.SceneNexus
                 EditorGUI.DrawRect(new Rect(rowRect.x, rowRect.y, 3, rowRect.height),
                     new Color(0.3f, 0.8f, 0.4f));
             }
+
+            return isRemoveRequested;
         }
 
-        private void DrawFavoriteStar(string scenePath, bool isFav)
+        private void DrawFavoriteStarUI(string scenePath, bool isFav)
         {
             var oldColor = GUI.contentColor;
             GUI.contentColor = isFav
@@ -596,7 +480,6 @@ namespace JCTool.SceneNexus
 
             GUI.contentColor = oldColor;
         }
-
         // ─── Thumbnail Helpers ─────────────────────────────────────
 
         private Texture2D GetThumbnail(string scenePath)
@@ -757,8 +640,7 @@ namespace JCTool.SceneNexus
             return scenes.Where(s =>
                 s.IndexOf(_searchQuery, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
         }
-
-        private static string FormatRelativeTime(string utcIso)
+        private string FormatRelativeTime(string utcIso)
         {
             if (string.IsNullOrEmpty(utcIso)) return "";
 
