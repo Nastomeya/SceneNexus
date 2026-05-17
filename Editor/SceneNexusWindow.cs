@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -12,16 +13,28 @@ namespace JCTool.SceneNexus
     {
         // ─── State ─────────────────────────────────────────────────
 
-        private enum Tab { AllScenes, Favorites, Recent, MostOpened }
+        private enum Tab
+        {
+            [Description("Favorites")] Favorites,
+            [Description("All Scenes")] AllScenes,
+            [Description("Recent")] Recent,
+            [Description("Most Opened")] MostOpened
+        }
 
-        private Tab _currentTab = Tab.AllScenes;
-        private Tab _frameTab = Tab.AllScenes;
+        private Tab _currentTab = Tab.Favorites;
+        private Tab _frameTab = Tab.Favorites;
         private SceneNexusData _data;
         private string _searchQuery = "";
         private Vector2 _scrollPos;
         private readonly List<string> _allScenePaths = new();
 
-        private static readonly string[] TabLabels = { "All Scenes", "\u2605 Favorites", "\u23F1 Recent", "\u2191 Most Opened" };
+        private static readonly string starSymbol = "\u2606";
+        private static readonly string starFilledSymbol = "\u2605";
+        private static readonly string pointSymbol = "\u2738";
+        private static readonly string arrowUpSymbol = "\u2191";
+        private static readonly string diamondSymbol = "\u25C8";
+        private static readonly string crossSymbol = "\u2716";
+        private static readonly string[] TabLabels = { starFilledSymbol + Tab.Favorites.GetDescription(), Tab.AllScenes.GetDescription(), pointSymbol + Tab.Recent.GetDescription(), arrowUpSymbol + Tab.MostOpened.GetDescription() };
 
         private const int MaxRecentScenes = 5;
 
@@ -177,15 +190,15 @@ namespace JCTool.SceneNexus
                 _frameTab = _currentTab;
 
             DrawHeader();
-            DrawSearchBar();
             DrawTabBar();
+            DrawSearchBar();
 
             _scrollPos = EditorGUILayout.BeginScrollView(_scrollPos);
             {
                 switch (_frameTab)
                 {
-                    case Tab.AllScenes: DrawAllScenes(); break;
                     case Tab.Favorites: DrawFavorites(); break;
+                    case Tab.AllScenes: DrawAllScenes(); break;
                     case Tab.Recent: DrawRecent(); break;
                     case Tab.MostOpened: DrawMostOpened(); break;
                 }
@@ -201,7 +214,7 @@ namespace JCTool.SceneNexus
         {
             EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
             {
-                GUILayout.Label("\u25C8 Scene Nexus", _headerStyle);
+                GUILayout.Label(diamondSymbol + "Scene Nexus", _headerStyle);
                 GUILayout.FlexibleSpace();
 
                 if (GUILayout.Button(new GUIContent("\u21BB", "Refresh scene list"),
@@ -238,7 +251,12 @@ namespace JCTool.SceneNexus
         private void DrawTabBar()
         {
             EditorGUILayout.Space(2);
+            Debug.Log(_currentTab);
+            var oldColour = GUI.contentColor;
+            GUI.contentColor = _currentTab == _frameTab ? goldColour : greyColour;
             _currentTab = (Tab)GUILayout.Toolbar((int)_currentTab, TabLabels, EditorStyles.toolbarButton);
+            GUI.contentColor = oldColour;
+
             EditorGUILayout.Space(4);
         }
 
@@ -276,7 +294,7 @@ namespace JCTool.SceneNexus
             {
                 EditorGUILayout.LabelField(
                     favs.Count == 0
-                        ? "No favorite scenes yet.\nGo to 'All Scenes' and click \u2606 to add some."
+                        ? "No favorite scenes yet.\nGo to 'All Scenes' and click " + starSymbol + " to add some."
                         : "No favorites match your search.",
                     _emptyLabel);
                 return;
@@ -390,11 +408,11 @@ namespace JCTool.SceneNexus
 
                             if (_currentTab == Tab.Favorites)
                             {
-                                var oldColor = GUI.contentColor;
-                                GUI.contentColor = new Color(1f, 0.4f, 0.4f);
-                                if (GUILayout.Button("\u2716", _starButton))
+                                var oldColour = GUI.contentColor;
+                                GUI.contentColor = redColour;
+                                if (GUILayout.Button(crossSymbol, _starButton))
                                     isRemoveRequested = true;
-                                GUI.contentColor = oldColor;
+                                GUI.contentColor = oldColour;
                             }
                             else
                             {
@@ -468,15 +486,17 @@ namespace JCTool.SceneNexus
 
             return isRemoveRequested;
         }
-
+        private Color goldColour = new Color(1f, 0.85f, 0.2f);
+        private Color greyColour = new Color(0.5f, 0.5f, 0.5f);
+        private Color redColour = new Color(1f, 0.4f, 0.4f);
         private void DrawFavoriteStarUI(string scenePath, bool isFav)
         {
             var oldColor = GUI.contentColor;
             GUI.contentColor = isFav
-                ? new Color(1f, 0.85f, 0.2f) // gold
-                : new Color(0.5f, 0.5f, 0.5f);
+                ? goldColour
+                : greyColour;
 
-            string icon = isFav ? "\u2605" : "\u2606";
+            string icon = isFav ? starFilledSymbol : starSymbol;
             if (GUILayout.Button(new GUIContent(icon, isFav ? "Remove from favorites" : "Add to favorites"),
                     _starButton))
             {
