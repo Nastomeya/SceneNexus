@@ -46,8 +46,15 @@ namespace JCTool.SceneNexus
         private const int MaxRecentScenes = 5;
         // ─── Thumbnails ────────────────────────────────────────────
 
-        private const float ThumbWidth = 120f;
-        private const float ThumbHeight = ThumbWidth / 1.77778f;
+        private const string PrefThumbWidth = "JCTool.SceneNexus.ThumbWidth";
+        private const string PrefThumbGap = "JCTool.SceneNexus.ThumbGap";
+        private const string PrefShowSettings = "JCTool.SceneNexus.ShowSettings";
+
+        private float _thumbWidth;
+        private float _thumbGap;
+        private bool _showSettings;
+        private float ThumbHeight => _thumbWidth / 1.77778f;
+
         private readonly Dictionary<string, Texture2D> _thumbCache = new Dictionary<string, Texture2D>();
 
         // ─── Styles (lazy-initialized) ─────────────────────────────
@@ -61,7 +68,7 @@ namespace JCTool.SceneNexus
         private GUIStyle _rowBox;
         private GUIStyle _emptyLabel;
         private bool _stylesReady;
-        private GUILayoutOption sceneLayoutOption = GUILayout.MinHeight(80f);
+        private GUILayoutOption sceneLayoutOption => GUILayout.MinHeight(Mathf.Max(60f, ThumbHeight + 12f));
 
         // ─── Menu Entry ────────────────────────────────────────────
 
@@ -77,6 +84,9 @@ namespace JCTool.SceneNexus
         private void OnEnable()
         {
             _includePackageScenes = EditorPrefs.GetBool(PrefIncludePackageScenes, false);
+            _thumbWidth = EditorPrefs.GetFloat(PrefThumbWidth, 120f);
+            _thumbGap = EditorPrefs.GetFloat(PrefThumbGap, 4f);
+            _showSettings = EditorPrefs.GetBool(PrefShowSettings, false);
             _data = SceneNexusData.Load();
             RefreshSceneList();
             SceneNexusTracker.OnSceneTracked += OnTrackerEvent;
@@ -584,8 +594,8 @@ namespace JCTool.SceneNexus
         private void DrawThumbnail(string scenePath)
         {
             var thumb = GetThumbnail(scenePath);
-            Rect thumbRect = GUILayoutUtility.GetRect(ThumbWidth, ThumbHeight,
-                GUILayout.Width(ThumbWidth), GUILayout.Height(ThumbHeight));
+            Rect thumbRect = GUILayoutUtility.GetRect(_thumbWidth, ThumbHeight,
+                GUILayout.Width(_thumbWidth), GUILayout.Height(ThumbHeight));
 
             if (thumb != null)
             {
@@ -609,7 +619,7 @@ namespace JCTool.SceneNexus
                 }
             }
 
-            GUILayout.Space(4); // gap between thumbnail and text
+            GUILayout.Space(_thumbGap); // gap between thumbnail and text
         }
 
         // ─── Footer ────────────────────────────────────────────────
@@ -625,6 +635,32 @@ namespace JCTool.SceneNexus
             EditorGUI.DrawRect(rect, footerBg);
             {
                 EditorGUILayout.Space(4);
+
+                // Settings Drawer
+                EditorGUI.BeginChangeCheck();
+                bool nextShowSettings = EditorGUILayout.Foldout(_showSettings, "Layout & Spacing Settings", true);
+                if (EditorGUI.EndChangeCheck())
+                {
+                    _showSettings = nextShowSettings;
+                    EditorPrefs.SetBool(PrefShowSettings, _showSettings);
+                }
+
+                if (_showSettings)
+                {
+                    EditorGUI.indentLevel++;
+                    
+                    // Thumbnail Width
+                    EditorGUI.BeginChangeCheck();
+                    float newWidth = EditorGUILayout.Slider("Thumbnail Width", _thumbWidth, 60f, 200f);
+                    if (EditorGUI.EndChangeCheck())
+                    {
+                        _thumbWidth = Mathf.Round(newWidth);
+                        EditorPrefs.SetFloat(PrefThumbWidth, _thumbWidth);
+                    }
+
+                    EditorGUI.indentLevel--;
+                    EditorGUILayout.Space(4);
+                }
 
                 // Action buttons row
                 EditorGUILayout.BeginHorizontal();
