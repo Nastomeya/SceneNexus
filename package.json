@@ -14,5 +14,11 @@
   "author": {
     "name": "JCTool",
     "email": "jctoolservice@gmail.com"
-  }
+  },
+  "samples": [
+    {
+      "displayName": "SceneNexusDemo",
+      "description": "Empty Scene",
+      "path": "Sample~/"
+    }
 }
