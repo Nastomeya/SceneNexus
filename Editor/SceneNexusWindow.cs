@@ -28,12 +28,19 @@ namespace JCTool.SceneNexus
         private Vector2 _scrollPos;
         private readonly List<string> _allScenePaths = new();
 
+        private const string PrefIncludePackageScenes = "JCTool.SceneNexus.IncludePackageScenes";
+        private bool _includePackageScenes;
+
         private static readonly string starSymbol = "\u2606";
         private static readonly string starFilledSymbol = "\u2605";
         private static readonly string pointSymbol = "\u2738";
         private static readonly string arrowUpSymbol = "\u2191";
         private static readonly string diamondSymbol = "\u25C8";
         private static readonly string crossSymbol = "\u2716";
+        private static readonly string spaceSymbol = "\uD83D\uDD0D";
+        private static readonly string refreshSymbol = "\u21BB";
+        private static readonly string multiplySymbol = "\u00D7";
+
         private static readonly string[] TabLabels = { starFilledSymbol + Tab.Favorites.GetDescription(), Tab.AllScenes.GetDescription(), pointSymbol + Tab.Recent.GetDescription(), arrowUpSymbol + Tab.MostOpened.GetDescription() };
 
         private const int MaxRecentScenes = 5;
@@ -47,6 +54,8 @@ namespace JCTool.SceneNexus
         // ─── Styles (lazy-initialized) ─────────────────────────────
 
         private GUIStyle _headerStyle;
+        private GUIStyle _headerBgStyle;
+        private GUIStyle _headerBtnStyle;
         private GUIStyle _pathStyle;
         private GUIStyle _countBadge;
         private GUIStyle _starButton;
@@ -68,6 +77,7 @@ namespace JCTool.SceneNexus
 
         private void OnEnable()
         {
+            _includePackageScenes = EditorPrefs.GetBool(PrefIncludePackageScenes, false);
             _data = SceneNexusData.Load();
             RefreshSceneList();
             SceneNexusTracker.OnSceneTracked += OnTrackerEvent;
@@ -118,7 +128,12 @@ namespace JCTool.SceneNexus
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 if (!string.IsNullOrEmpty(path) && path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!_includePackageScenes && path.StartsWith("Packages/", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
                     _allScenePaths.Add(path);
+                }
             }
             _allScenePaths.Sort(StringComparer.OrdinalIgnoreCase);
         }
@@ -127,13 +142,24 @@ namespace JCTool.SceneNexus
 
         private void EnsureStyles()
         {
-            if (_stylesReady) return;
+            if (_stylesReady && _headerBgStyle != null) return;
 
             _headerStyle = new GUIStyle(EditorStyles.boldLabel)
             {
                 fontSize = 15,
                 alignment = TextAnchor.MiddleLeft,
                 padding = new RectOffset(4, 0, 4, 4)
+            };
+
+            _headerBgStyle = new GUIStyle(EditorStyles.toolbar)
+            {
+                stretchHeight = true
+            };
+
+            _headerBtnStyle = new GUIStyle(EditorStyles.toolbarButton)
+            {
+                stretchHeight = true,
+                alignment = TextAnchor.MiddleCenter
             };
 
             _pathStyle = new GUIStyle(EditorStyles.miniLabel)
@@ -212,13 +238,21 @@ namespace JCTool.SceneNexus
 
         private void DrawHeader()
         {
-            EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
+            EditorGUILayout.BeginHorizontal(_headerBgStyle, GUILayout.Height(32));
             {
                 GUILayout.Label(diamondSymbol + "Scene Nexus", _headerStyle);
                 GUILayout.FlexibleSpace();
-
-                if (GUILayout.Button(new GUIContent("\u21BB", "Refresh scene list"),
-                        EditorStyles.toolbarButton, GUILayout.Width(28)))
+                var oldBgColour = GUI.backgroundColor;
+                GUI.backgroundColor = _includePackageScenes ? goldColour : oldBgColour;
+                bool newInclude = GUILayout.Toggle(_includePackageScenes, "Include Package Scenes", _headerBtnStyle, GUILayout.Height(28));
+                if (newInclude != _includePackageScenes)
+                {
+                    _includePackageScenes = newInclude;
+                    EditorPrefs.SetBool(PrefIncludePackageScenes, _includePackageScenes);
+                    RefreshSceneList();
+                }
+                GUI.backgroundColor = oldBgColour;
+                if (GUILayout.Button(new GUIContent(refreshSymbol, "Refresh scene list"), _headerBtnStyle, GUILayout.Width(28), GUILayout.Height(28)))
                 {
                     RefreshSceneList();
                     _data = SceneNexusData.Load();
@@ -228,14 +262,13 @@ namespace JCTool.SceneNexus
         }
 
         // ─── Search ────────────────────────────────────────────────
-
         private void DrawSearchBar()
         {
             if (_frameTab == Tab.Recent) return;
 
             EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
             {
-                GUILayout.Label("\uD83D\uDD0D", GUILayout.Width(22));
+                GUILayout.Label(spaceSymbol, GUILayout.Width(22));
                 _searchQuery = EditorGUILayout.TextField(_searchQuery, EditorStyles.toolbarSearchField);
                 if (GUILayout.Button("", GUI.skin.FindStyle("ToolbarSearchCancelButton") ?? EditorStyles.toolbarButton))
                 {
@@ -247,11 +280,9 @@ namespace JCTool.SceneNexus
         }
 
         // ─── Tab Bar ───────────────────────────────────────────────
-
         private void DrawTabBar()
         {
             EditorGUILayout.Space(2);
-            Debug.Log(_currentTab);
             var oldColour = GUI.contentColor;
             GUI.contentColor = _currentTab == _frameTab ? goldColour : greyColour;
             _currentTab = (Tab)GUILayout.Toolbar((int)_currentTab, TabLabels, EditorStyles.toolbarButton);
@@ -451,16 +482,12 @@ namespace JCTool.SceneNexus
                             {
                                 int count = _data.GetOpenCount(scenePath);
                                 if (count > 0)
-                                    GUILayout.Label($"\u00D7{count}", _countBadge, GUILayout.Width(40));
+                                    GUILayout.Label(multiplySymbol + count, _countBadge, GUILayout.Width(40));
                             }
                             else if (_currentTab == Tab.Recent && entry != null)
-                            {
                                 GUILayout.Label(FormatRelativeTime(entry.lastOpenedUtc), _countBadge, GUILayout.Width(70));
-                            }
                             else if (_currentTab == Tab.MostOpened && entry != null)
-                            {
-                                GUILayout.Label($"\u00D7{entry.openCount}", _countBadge, GUILayout.Width(50));
-                            }
+                                GUILayout.Label(multiplySymbol + $"{entry.openCount}", _countBadge, GUILayout.Width(50));
 
                             // --- OPEN BUTTON ---
                             GUI.enabled = exists;

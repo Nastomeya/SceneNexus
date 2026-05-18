@@ -4,6 +4,18 @@ All notable changes to the **Scene Nexus** package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.3] - 2026-05-19
+### Added
+- "Include Packages" toggle in the header to filter out scenes from UPM packages by default, keeping the All Scenes list clean.
+- Auto-save preference for "Include Packages" state using Unity `EditorPrefs`.
+
+### Changed
+- Increased header bar height to 32px for a more spacious, premium feel.
+
+### Fixed
+- Fixed layout hit-box bugs where stretching native toolbar styles made buttons unclickable.
+- Resolved `NullReferenceException` and cascading "Invalid GUILayout state" crash when Unity recompiled scripts/reloaded domains.
+
 ## [1.0.2] - 2026-05-18
 ### Changed
 - Reorder of the tabs.
