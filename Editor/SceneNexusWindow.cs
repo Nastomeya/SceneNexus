@@ -44,7 +44,8 @@ namespace JCTool.SceneNexus
         private static readonly string[] TabLabels = { starFilledSymbol + Tab.Favourites.GetDescription(), Tab.AllScenes.GetDescription(), pointSymbol + Tab.Recent.GetDescription(), arrowUpSymbol + Tab.MostOpened.GetDescription() };
 
         private const int MaxRecentScenes = 5;
-
+        private const float minWidth = 30f;
+        private const float maxWidth = 500f;
         // ─── Thumbnails ────────────────────────────────────────────
 
         private const float ThumbWidth = 120f;
@@ -432,67 +433,25 @@ namespace JCTool.SceneNexus
                         EditorGUILayout.BeginHorizontal();
                         {
                             // --- LEFT SIDE OF NAME ---
-                            if (_currentTab == Tab.MostOpened)
-                            {
-                                GUILayout.Label($"#{rank}", EditorStyles.miniLabel, GUILayout.Width(22));
-                            }
-
-                            if (_currentTab == Tab.Favourites)
-                            {
-                                var oldColour = GUI.contentColor;
-                                GUI.contentColor = redColour;
-                                if (GUILayout.Button(crossSymbol, _starButton))
-                                    isRemoveRequested = true;
-                                GUI.contentColor = oldColour;
-                            }
-                            else
-                            {
-                                bool isFav = _data.IsFavorite(scenePath);
-                                DrawFavoriteStarUI(scenePath, isFav);
-                            }
+                            isRemoveRequested = DrawLeftSideOfName(scenePath, rank, isRemoveRequested);
 
                             // --- NAME ---
-                            string label = Path.GetFileNameWithoutExtension(scenePath);
-                            if (!exists) label += "  (missing)";
+                            string label;
+                            GUIStyle labelStyle;
+                            DrawName(scenePath, isActive, exists, out label, out labelStyle);
 
-                            var labelStyle = new GUIStyle(EditorStyles.label)
-                            {
-                                fontStyle = isActive ? FontStyle.Bold : FontStyle.Normal
-                            };
-                            if (!exists) labelStyle.normal.textColor = new Color(1f, 0.5f, 0.5f);
+                            if (!exists)
+                                labelStyle.normal.textColor = new Color(1f, 0.5f, 0.5f);
 
-                            if (_currentTab == Tab.AllScenes)
-                            {
-                                if (GUILayout.Button(label, labelStyle))
-                                {
-                                    // Single-click pings in Project window
-                                    var asset = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(scenePath);
-                                    if (asset != null) EditorGUIUtility.PingObject(asset);
-                                }
-                            }
-                            else
-                            {
-                                GUILayout.Label(label, labelStyle);
-                            }
-
+                            DrawClickablePingsBtn(scenePath, label, labelStyle);
                             GUILayout.FlexibleSpace();
 
                             // --- RIGHT SIDE OF NAME ---
-                            if (_currentTab == Tab.AllScenes)
-                            {
-                                int count = _data.GetOpenCount(scenePath);
-                                if (count > 0)
-                                    GUILayout.Label(multiplySymbol + count, _countBadge, GUILayout.Width(40));
-                            }
-                            else if (_currentTab == Tab.Recent && entry != null)
-                                GUILayout.Label(FormatRelativeTime(entry.lastOpenedUtc), _countBadge, GUILayout.Width(70));
-                            else if (_currentTab == Tab.MostOpened && entry != null)
-                                GUILayout.Label(multiplySymbol + $"{entry.openCount}", _countBadge, GUILayout.Width(50));
+                            DrawRightSideOfName(scenePath, entry);
 
                             // --- OPEN BUTTON ---
                             GUI.enabled = exists;
-                            if (GUILayout.Button("Open", EditorStyles.miniButton, GUILayout.Width(50)))
-                                OpenScene(scenePath);
+                            DrawOpenButton(scenePath);
                             GUI.enabled = true;
                         }
                         EditorGUILayout.EndHorizontal();
@@ -513,9 +472,84 @@ namespace JCTool.SceneNexus
 
             return isRemoveRequested;
         }
-        private Color goldColour = new Color(1f, 0.85f, 0.2f);
-        private Color greyColour = new Color(0.5f, 0.5f, 0.5f);
-        private Color redColour = new Color(1f, 0.4f, 0.4f);
+
+        private bool DrawLeftSideOfName(string scenePath, int rank, bool isRemoveRequested)
+        {
+            if (_currentTab == Tab.MostOpened)
+            {
+                GUILayout.Label($"#{rank}", EditorStyles.miniLabel, GUILayout.Width(22));
+            }
+
+            if (_currentTab == Tab.Favourites)
+            {
+                var oldColour = GUI.contentColor;
+                GUI.contentColor = redColour;
+                if (GUILayout.Button(crossSymbol, _starButton))
+                    isRemoveRequested = true;
+                GUI.contentColor = oldColour;
+            }
+            else
+            {
+                bool isFav = _data.IsFavorite(scenePath);
+                DrawFavoriteStarUI(scenePath, isFav);
+            }
+
+            return isRemoveRequested;
+        }
+
+        private static void DrawName(string scenePath, bool isActive, bool exists, out string label, out GUIStyle labelStyle)
+        {
+            label = Path.GetFileNameWithoutExtension(scenePath);
+            if (!exists) label += "  (missing)";
+
+            labelStyle = new GUIStyle(EditorStyles.label)
+            {
+                fontStyle = isActive ? FontStyle.Bold : FontStyle.Normal,
+                clipping = TextClipping.Clip
+            };
+        }
+
+        private void DrawOpenButton(string scenePath)
+        {
+            if (GUILayout.Button("Open", EditorStyles.miniButton, GUILayout.Width(50)))
+                OpenScene(scenePath);
+        }
+
+        private void DrawRightSideOfName(string scenePath, SceneHistoryEntry entry)
+        {
+            if (_currentTab == Tab.AllScenes)
+            {
+                int count = _data.GetOpenCount(scenePath);
+                if (count > 0)
+                    GUILayout.Label(multiplySymbol + count, _countBadge, GUILayout.Width(40));
+            }
+            else if (_currentTab == Tab.Recent && entry != null)
+                GUILayout.Label(FormatRelativeTime(entry.lastOpenedUtc), _countBadge, GUILayout.Width(70));
+            else if (_currentTab == Tab.MostOpened && entry != null)
+                GUILayout.Label(multiplySymbol + $"{entry.openCount}", _countBadge, GUILayout.Width(50));
+        }
+
+        private void DrawClickablePingsBtn(string scenePath, string label, GUIStyle labelStyle)
+        {
+            float maxLabelWidth = Mathf.Max(minWidth, position.width - maxWidth);
+
+            if (_currentTab == Tab.AllScenes)
+            {
+                if (!GUILayout.Button(label, labelStyle, GUILayout.MaxWidth(maxLabelWidth)))
+                    return;
+
+                // Single-click pings in Project window
+                var asset = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(scenePath);
+                if (asset != null) EditorGUIUtility.PingObject(asset);
+                return;
+            }
+
+            GUILayout.Label(label, labelStyle, GUILayout.MaxWidth(maxLabelWidth));
+        }
+
+        private Color goldColour = new(1f, 0.85f, 0.2f);
+        private Color greyColour = new(0.5f, 0.5f, 0.5f);
+        private Color redColour = new(1f, 0.4f, 0.4f);
         private void DrawFavoriteStarUI(string scenePath, bool isFav)
         {
             var oldColor = GUI.contentColor;
