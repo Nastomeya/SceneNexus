@@ -15,14 +15,14 @@ namespace JCTool.SceneNexus
 
         private enum Tab
         {
-            [Description("Favorites")] Favorites,
+            [Description("Favourites")] Favourites,
             [Description("All Scenes")] AllScenes,
             [Description("Recent")] Recent,
             [Description("Most Opened")] MostOpened
         }
 
-        private Tab _currentTab = Tab.Favorites;
-        private Tab _frameTab = Tab.Favorites;
+        private Tab _currentTab = Tab.Favourites;
+        private Tab _frameTab = Tab.Favourites;
         private SceneNexusData _data;
         private string _searchQuery = "";
         private Vector2 _scrollPos;
@@ -41,7 +41,7 @@ namespace JCTool.SceneNexus
         private static readonly string refreshSymbol = "\u21BB";
         private static readonly string multiplySymbol = "\u00D7";
 
-        private static readonly string[] TabLabels = { starFilledSymbol + Tab.Favorites.GetDescription(), Tab.AllScenes.GetDescription(), pointSymbol + Tab.Recent.GetDescription(), arrowUpSymbol + Tab.MostOpened.GetDescription() };
+        private static readonly string[] TabLabels = { starFilledSymbol + Tab.Favourites.GetDescription(), Tab.AllScenes.GetDescription(), pointSymbol + Tab.Recent.GetDescription(), arrowUpSymbol + Tab.MostOpened.GetDescription() };
 
         private const int MaxRecentScenes = 5;
 
@@ -223,7 +223,7 @@ namespace JCTool.SceneNexus
             {
                 switch (_frameTab)
                 {
-                    case Tab.Favorites: DrawFavorites(); break;
+                    case Tab.Favourites: DrawFavorites(); break;
                     case Tab.AllScenes: DrawAllScenes(); break;
                     case Tab.Recent: DrawRecent(); break;
                     case Tab.MostOpened: DrawMostOpened(); break;
@@ -437,7 +437,7 @@ namespace JCTool.SceneNexus
                                 GUILayout.Label($"#{rank}", EditorStyles.miniLabel, GUILayout.Width(22));
                             }
 
-                            if (_currentTab == Tab.Favorites)
+                            if (_currentTab == Tab.Favourites)
                             {
                                 var oldColour = GUI.contentColor;
                                 GUI.contentColor = redColour;
@@ -611,7 +611,7 @@ namespace JCTool.SceneNexus
 
                     switch (_frameTab)
                     {
-                        case Tab.Favorites:
+                        case Tab.Favourites:
                             if (_data.favoriteScenes.Count > 0 &&
                                 GUILayout.Button("Clear Favorites", EditorStyles.miniButton, GUILayout.Width(110)))
                             {

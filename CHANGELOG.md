@@ -29,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial release of Scene Nexus.
 - **All Scenes** tab: Displays all `.unity` files in the project.
-- **Favorites** tab: Pin frequently used scenes with a visual star icon.
+- **Favourites** tab: Pin frequently used scenes with a visual star icon.
 - **Recent** tab: Tracks chronologically opened scenes with relative time stamps.
 - **Most Opened** tab: Ranks scenes by open frequency.
 - **Visual Thumbnails**: Automatically captures and renders scene thumbnails from the main camera.
