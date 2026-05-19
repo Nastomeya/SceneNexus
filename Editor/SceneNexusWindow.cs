@@ -232,7 +232,7 @@ namespace JCTool.SceneNexus
             {
                 switch (_frameTab)
                 {
-                    case Tab.Favourites: DrawFavorites(); break;
+                    case Tab.Favourites: DrawFavourites(); break;
                     case Tab.AllScenes: DrawAllScenes(); break;
                     case Tab.Recent: DrawRecent(); break;
                     case Tab.MostOpened: DrawMostOpened(); break;
@@ -322,20 +322,20 @@ namespace JCTool.SceneNexus
         }
 
         // ═══════════════════════════════════════════════════════════
-        //  TAB: Favorites
+        //  TAB: Favourites
         // ═══════════════════════════════════════════════════════════
 
-        private void DrawFavorites()
+        private void DrawFavourites()
         {
-            var favs = new List<string>(_data.favoriteScenes);
+            var favs = new List<string>(_data.favouritesScenes);
             var filtered = FilterScenes(favs);
 
             if (filtered.Count == 0)
             {
                 EditorGUILayout.LabelField(
                     favs.Count == 0
-                        ? "No favorite scenes yet.\nGo to 'All Scenes' and click " + starSymbol + " to add some."
-                        : "No favorites match your search.",
+                        ? "No favourite scenes yet.\nGo to 'All Scenes' and click " + starSymbol + " to add some."
+                        : "No favourites match your search.",
                     _emptyLabel);
                 return;
             }
@@ -343,7 +343,7 @@ namespace JCTool.SceneNexus
             string toRemove = DrawSceneList(filtered);
             if (toRemove != null)
             {
-                _data.RemoveFavorite(toRemove);
+                _data.RemoveFavourite(toRemove);
                 _data.Save();
             }
         }
@@ -406,7 +406,7 @@ namespace JCTool.SceneNexus
             }
         }
 
-        // Used by All Scenes and Favorites
+        // Used by All Scenes and Favourites
         // Returns a scene path if the user clicked the Remove (X) button
         private string DrawSceneList(List<string> paths)
         {
@@ -485,13 +485,13 @@ namespace JCTool.SceneNexus
             }
             else
             {
-                bool isFav = _data.IsFavorite(scenePath);
+                bool isFav = _data.IsFavourite(scenePath);
                 GUI.contentColor = isFav ? goldColour : greyColour;
                 string icon = isFav ? starFilledSymbol : starSymbol;
                 if (GUI.Button(new Rect(x, row.y, 26, row.height),
-                        new GUIContent(icon, isFav ? "Remove from favorites" : "Add to favorites"), _starButton))
+                        new GUIContent(icon, isFav ? "Remove from favourites" : "Add to favourites"), _starButton))
                 {
-                    _data.ToggleFavorite(scenePath);
+                    _data.ToggleFavourite(scenePath);
                     _data.Save();
                 }
             }
@@ -670,13 +670,13 @@ namespace JCTool.SceneNexus
                     switch (_frameTab)
                     {
                         case Tab.Favourites:
-                            if (_data.favoriteScenes.Count > 0 &&
-                                GUILayout.Button("Clear Favorites", EditorStyles.miniButton, GUILayout.Width(110)))
+                            if (_data.favouritesScenes.Count > 0 &&
+                                GUILayout.Button("Clear Favourites", EditorStyles.miniButton, GUILayout.Width(110)))
                             {
-                                if (EditorUtility.DisplayDialog("Clear Favorites",
-                                        "Remove all scenes from your favorites list?", "Clear", "Cancel"))
+                                if (EditorUtility.DisplayDialog("Clear Favourites",
+                                        "Remove all scenes from your favourites list?", "Clear", "Cancel"))
                                 {
-                                    _data.ClearFavorites();
+                                    _data.ClearFavourites();
                                     _data.Save();
                                 }
                             }
@@ -698,11 +698,11 @@ namespace JCTool.SceneNexus
                             break;
                     }
 
-                    if ((_data.history.Count > 0 || _data.favoriteScenes.Count > 0) &&
+                    if ((_data.history.Count > 0 || _data.favouritesScenes.Count > 0) &&
                         GUILayout.Button("Reset All Data", EditorStyles.miniButton, GUILayout.Width(100)))
                     {
                         if (EditorUtility.DisplayDialog("Reset All Data",
-                                "Clear all favorites AND history?\nThis cannot be undone.", "Reset", "Cancel"))
+                                "Clear all favourites AND history?\nThis cannot be undone.", "Reset", "Cancel"))
                         {
                             _data.ClearAllData();
                             _data.Save();
@@ -716,7 +716,7 @@ namespace JCTool.SceneNexus
                 // Status bar
                 EditorGUILayout.BeginHorizontal();
                 {
-                    GUILayout.Label($"Scenes: {_allScenePaths.Count}  |  Favorites: {_data.favoriteScenes.Count}  |  History: {_data.history.Count}",
+                    GUILayout.Label($"Scenes: {_allScenePaths.Count}  |  Favourites: {_data.favouritesScenes.Count}  |  History: {_data.history.Count}",
                         EditorStyles.centeredGreyMiniLabel);
                 }
                 EditorGUILayout.EndHorizontal();

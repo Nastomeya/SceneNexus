@@ -8,7 +8,7 @@ namespace JCTool.SceneNexus
     [Serializable]
     public class SceneNexusData
     {
-        public List<string> favoriteScenes = new List<string>();
+        public List<string> favouritesScenes = new List<string>();
         public List<SceneHistoryEntry> history = new List<SceneHistoryEntry>();
 
         // ─── Persistence ───────────────────────────────────────────
@@ -99,29 +99,29 @@ namespace JCTool.SceneNexus
             history.RemoveAll(e => e.scenePath == scenePath);
         }
 
-        // ─── Favorites ────────────────────────────────────────────
+        // ─── Favourites ────────────────────────────────────────────
 
-        public bool IsFavorite(string scenePath)
+        public bool IsFavourite(string scenePath)
         {
-            return favoriteScenes.Contains(scenePath);
+            return favouritesScenes.Contains(scenePath);
         }
 
-        public void ToggleFavorite(string scenePath)
+        public void ToggleFavourite(string scenePath)
         {
-            if (IsFavorite(scenePath))
-                favoriteScenes.Remove(scenePath);
+            if (IsFavourite(scenePath))
+                favouritesScenes.Remove(scenePath);
             else
-                favoriteScenes.Add(scenePath);
+                favouritesScenes.Add(scenePath);
         }
 
-        public void ClearFavorites()
+        public void ClearFavourites()
         {
-            favoriteScenes.Clear();
+            favouritesScenes.Clear();
         }
 
-        public void RemoveFavorite(string scenePath)
+        public void RemoveFavourite(string scenePath)
         {
-            favoriteScenes.Remove(scenePath);
+            favouritesScenes.Remove(scenePath);
         }
 
         // ─── Utility ──────────────────────────────────────────────
@@ -135,7 +135,7 @@ namespace JCTool.SceneNexus
         public void ClearAllData()
         {
             history.Clear();
-            favoriteScenes.Clear();
+            favouritesScenes.Clear();
         }
 
         /// <summary>Returns the path to the JSON data file for display purposes.</summary>
