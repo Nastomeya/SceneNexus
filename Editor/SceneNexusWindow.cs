@@ -318,7 +318,15 @@ namespace JCTool.SceneNexus
                 return;
             }
 
-            DrawSceneList(filtered);
+            string toRemove = DrawSceneList(filtered);
+            if (toRemove != null)
+            {
+                _allScenePaths.Remove(toRemove);
+                // Also clean it up from data if it was tracked
+                _data.RemoveFavourite(toRemove);
+                _data.RemoveHistoryEntry(toRemove);
+                _data.Save();
+            }
         }
 
         // ═══════════════════════════════════════════════════════════
@@ -398,11 +406,21 @@ namespace JCTool.SceneNexus
         {
             string currentScenePath = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;
             int rank = 0;
+            string toRemove = null;
 
             foreach (var entry in entries)
             {
                 rank++;
-                DrawSceneRow(entry.scenePath, currentScenePath, entry, rank);
+                if (DrawSceneRow(entry.scenePath, currentScenePath, entry, rank))
+                {
+                    toRemove = entry.scenePath;
+                }
+            }
+
+            if (toRemove != null)
+            {
+                _data.RemoveHistoryEntry(toRemove);
+                _data.Save();
             }
         }
 
@@ -477,10 +495,10 @@ namespace JCTool.SceneNexus
 
             // ── LEFT: star / cross button ──
             var oldColour = GUI.contentColor;
-            if (_currentTab == Tab.Favourites)
+            if (_currentTab == Tab.Favourites || !exists)
             {
                 GUI.contentColor = redColour;
-                if (GUI.Button(new Rect(x, row.y, 26, row.height), crossSymbol, _starButton))
+                if (GUI.Button(new Rect(x, row.y, 26, row.height), new GUIContent(crossSymbol, "Remove missing scene"), _starButton))
                     isRemoveRequested = true;
             }
             else

@@ -4,6 +4,14 @@ All notable changes to the **Scene Nexus** package will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.4] - 2026-05-19
+### Added
+- Added the ability to cleanly remove missing or deleted scenes. The favourite star automatically turns into a red cross button when a scene asset is missing, allowing users to remove it from all tracking histories.
+
+### Fixed
+- Rebuilt scene row layouts using a Rect-based system to ensure the "Open" button and tracking badges never get pushed off-screen by long scene names.
+- Long scene names now flexibly expand and smoothly clip when the window is narrowed.
+
 ## [1.0.3] - 2026-05-19
 ### Added
 - "Include Packages" toggle in the header to filter out scenes from UPM packages by default, keeping the All Scenes list clean.
