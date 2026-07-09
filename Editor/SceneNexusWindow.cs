@@ -162,11 +162,13 @@ namespace JCTool.SceneNexus
 
             _headerBgStyle = new GUIStyle(EditorStyles.toolbar)
             {
-                stretchHeight = true
+                fixedHeight = 0,
+                stretchHeight = true,
             };
 
             _headerBtnStyle = new GUIStyle(EditorStyles.toolbarButton)
             {
+                fixedHeight = 0,
                 stretchHeight = true,
                 alignment = TextAnchor.MiddleCenter
             };
@@ -253,7 +255,7 @@ namespace JCTool.SceneNexus
                 GUILayout.FlexibleSpace();
                 var oldBgColour = GUI.backgroundColor;
                 GUI.backgroundColor = _includePackageScenes ? goldColour : oldBgColour;
-                bool newInclude = GUILayout.Toggle(_includePackageScenes, "Include Package Scenes", _headerBtnStyle, GUILayout.Height(28));
+                bool newInclude = GUILayout.Toggle(_includePackageScenes, "Include Package Scenes", _headerBtnStyle, GUILayout.Height(30));
                 if (newInclude != _includePackageScenes)
                 {
                     _includePackageScenes = newInclude;
@@ -261,7 +263,7 @@ namespace JCTool.SceneNexus
                     RefreshSceneList();
                 }
                 GUI.backgroundColor = oldBgColour;
-                if (GUILayout.Button(new GUIContent(refreshSymbol, "Refresh scene list"), _headerBtnStyle, GUILayout.Width(28), GUILayout.Height(28)))
+                if (GUILayout.Button(new GUIContent(refreshSymbol, "Refresh scene list"), _headerBtnStyle, GUILayout.Width(30), GUILayout.Height(30)))
                 {
                     RefreshSceneList();
                     _data = SceneNexusData.Load();
