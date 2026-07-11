@@ -1,6 +1,12 @@
 # Changelog
 All notable changes to the **Scene Nexus** package will be documented in this file.
 
+## [1.0.6] - 2026-07-11
+### Fixed
+- Resolve FindObjectOfType deprecation warning with backward compatibility
+- Replaced obsolete `FindObjectOfType` with `FindFirstObjectByType` for Unity 2023.1 and newer, while adding preprocessor directives to maintain compatibility with older Unity versions (2022.3 and below).
+- Removed Sample folder
+
 ## [1.0.5] - 2026-07-08
 ### Added
 - Added User Manual

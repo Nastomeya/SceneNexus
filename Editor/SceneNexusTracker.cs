@@ -56,7 +56,13 @@ namespace JCTool.SceneNexus
             {
                 Camera cam = Camera.main;
                 if (cam == null)
+                {
+#if UNITY_2023_1_OR_NEWER
+                    cam = UnityEngine.Object.FindFirstObjectByType<Camera>();
+#else
                     cam = UnityEngine.Object.FindObjectOfType<Camera>();
+#endif
+                }
 
                 if (cam == null)
                 {
