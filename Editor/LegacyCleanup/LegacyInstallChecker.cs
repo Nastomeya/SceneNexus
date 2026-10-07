@@ -176,25 +176,39 @@ namespace JCTool.SceneNexus.LegacyCleanup
             SessionState.SetBool(SESSION_SNOOZE_KEY, false);
             EditorPrefs.DeleteKey(DontAskAgainKey);
 
-            ShowCleanupCompleteDialog(backupPath);
+            ShowPackageManagerReminder(backupPath);
         }
 
-        private static void ShowCleanupCompleteDialog(string backupPath)
+        private static void ShowPackageManagerReminder(string backupPath)
         {
             string backupInfo = string.IsNullOrEmpty(backupPath)
                 ? string.Empty
                 : $"\n\nA backup was saved to:\n    {backupPath}";
 
             bool open = EditorUtility.DisplayDialog(
-                "Cleanup Complete",
-                "The old version of Scene Nexus has been successfully removed from your Assets folder." + backupInfo +
-                "\n\nScene Nexus is now running cleanly via the Package Manager.",
-                "Open Scene Nexus",
-                "Close");
+                "Install the Latest Version",
+                "The old version of Scene Nexus has been removed from your Assets folder." + backupInfo +
+                "\n\nPlease install or update to the latest version of Scene Nexus from the Package Manager " +
+                "(Window > Package Manager > My Assets) to complete the setup.",
+                "Open Package Manager",
+                "Later");
 
             if (open)
             {
-                EditorApplication.ExecuteMenuItem("Tools/JCTool/Scene Nexus");
+                OpenPackageManager();
+            }
+        }
+
+        private static void OpenPackageManager()
+        {
+            try
+            {
+                string packageName = ResolvePackageName();
+                UnityEditor.PackageManager.UI.Window.Open(packageName);
+            }
+            catch
+            {
+                EditorApplication.ExecuteMenuItem("Window/Package Manager");
             }
         }
 
@@ -223,8 +237,6 @@ namespace JCTool.SceneNexus.LegacyCleanup
                 if (File.Exists(sourceMeta))
                     File.Move(sourceMeta, destination + ".meta");
 
-                CleanupEmptyParentFolder(source);
-
                 backupPath = destination;
                 Debug.Log($"{LOG_PREFIX} Old version moved from '{LEGACY_ROOT}' to backup: {destination}");
                 return true;
@@ -246,12 +258,8 @@ namespace JCTool.SceneNexus.LegacyCleanup
         {
             try
             {
-                string source = FullLegacyPath;
                 FileUtil.DeleteFileOrDirectory(LEGACY_ROOT);
                 FileUtil.DeleteFileOrDirectory(LEGACY_ROOT + ".meta");
-
-                CleanupEmptyParentFolder(source);
-
                 Debug.Log($"{LOG_PREFIX} Old version deleted from '{LEGACY_ROOT}'.");
                 return true;
             }
@@ -263,25 +271,6 @@ namespace JCTool.SceneNexus.LegacyCleanup
                     $"Could not delete '{LEGACY_ROOT}'.\n\n{e.Message}\n\nPlease remove the folder manually.",
                     "OK");
                 return false;
-            }
-        }
-
-        private static void CleanupEmptyParentFolder(string childPath)
-        {
-            try
-            {
-                string parentDir = Path.GetDirectoryName(childPath);
-                if (Directory.Exists(parentDir) && !Directory.EnumerateFileSystemEntries(parentDir).Any())
-                {
-                    FileUtil.DeleteFileOrDirectory(parentDir);
-                    string parentMeta = parentDir + ".meta";
-                    if (File.Exists(parentMeta))
-                        FileUtil.DeleteFileOrDirectory(parentMeta);
-                }
-            }
-            catch
-            {
-                // Non-critical; ignore if the directory is locked or non-empty
             }
         }
 
