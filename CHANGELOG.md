@@ -1,6 +1,12 @@
 # Changelog
 All notable changes to the **Scene Nexus** package will be documented in this file.
 
+## [1.1.0] - 2026-10-05
+### Upgrade Notice (From v1.0.x)
+- **Migrating to UPM Package**: SceneNexus has transitioned to an official Unity Package Manager (UPM) structure.
+- **Action Required for Existing Projects**: If your project contains the old version inside `Assets/JCTool/SceneNexus`, you **must delete the old `Assets/JCTool/SceneNexus` folder** before installing this package to avoid duplicate class conflicts. All scene references, prefabs, and settings will automatically reconnect via their GUIDs.
+
+
 ## [1.0.6] - 2026-07-11
 ### Fixed
 - Resolve FindObjectOfType deprecation warning with backward compatibility
