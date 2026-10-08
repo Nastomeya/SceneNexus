@@ -20,22 +20,12 @@ namespace JCTool.SceneNexus.LegacyCleanup
     [InitializeOnLoad]
     internal static class LegacyInstallChecker
     {
-        private const string LOG_PREFIX = "[SceneNexus]";
         private const string DIALOG_TITLE = "Scene Nexus - Old Version Detected";
-
-        // Old installation path (v1.0.x).
-        // Only the SceneNexus folder is moved/deleted; the parent Assets/JCTool folder is only removed if left completely empty.
-        private const string LEGACY_ROOT = "Assets/JCTool/SceneNexus";
 
         // Backup folder, relative to the project root (outside Assets/ so Unity will not import it).
         private const string BACKUP_ROOT = "SceneNexus_LegacyBackup";
-
-        private const string DEFAULT_PACKAGE_NAME = "com.jctool.scenenexus";
-
         private const string SESSION_SNOOZE_KEY = "JCTool.SceneNexus.LegacyCheck.Snoozed";
         private const string DONT_ASK_KEY_PREFIX = "JCTool.SceneNexus.LegacyCheck.DontAskAgain.";
-
-        private const string MENU_PATH = "Tools/JCTool/Scene Nexus/Check for Old Version in Assets";
 
         static LegacyInstallChecker()
         {
@@ -46,7 +36,7 @@ namespace JCTool.SceneNexus.LegacyCleanup
             EditorApplication.delayCall += () => RunCheck(manual: false);
         }
 
-        [MenuItem(MENU_PATH, priority = 100)]
+        [MenuItem(ConstantsData.OLD_VERSION_MENU_PATH)]
         private static void RunCheckFromMenu()
         {
             RunCheck(manual: true);
@@ -56,7 +46,7 @@ namespace JCTool.SceneNexus.LegacyCleanup
 
         private static string ProjectRoot => Path.GetDirectoryName(Application.dataPath);
 
-        private static string FullLegacyPath => Path.Combine(ProjectRoot, LEGACY_ROOT);
+        private static string FullLegacyPath => Path.Combine(ProjectRoot, ConstantsData.LEGACY_ROOT);
 
         /// <summary>Per-project key so "Don't Ask Again" does not leak into other projects.</summary>
         private static string DontAskAgainKey => DONT_ASK_KEY_PREFIX + PlayerSettings.productGUID;
@@ -85,7 +75,7 @@ namespace JCTool.SceneNexus.LegacyCleanup
                 {
                     EditorUtility.DisplayDialog(
                         "Scene Nexus",
-                        $"No old version was found in '{LEGACY_ROOT}'.\n\nYour project is clean.",
+                        $"No old version was found in '{ConstantsData.LEGACY_ROOT}'.\n\nYour project is clean.",
                         "OK");
                 }
                 return;
@@ -97,7 +87,7 @@ namespace JCTool.SceneNexus.LegacyCleanup
             int choice = EditorUtility.DisplayDialogComplex(
                 DIALOG_TITLE,
                 "An older version of Scene Nexus was found in your Assets folder:\n\n" +
-                $"    {LEGACY_ROOT}\n\n" +
+                $"    {ConstantsData.LEGACY_ROOT}\n\n" +
                 "Scene Nexus is now installed through the Package Manager (UPM). " +
                 "Keeping the old folder will cause duplicate class / assembly errors.\n\n" +
                 "Would you like to remove the old version now?",
@@ -116,8 +106,8 @@ namespace JCTool.SceneNexus.LegacyCleanup
                     break;
                 case 2:
                     EditorPrefs.SetBool(DontAskAgainKey, true);
-                    Debug.Log($"{LOG_PREFIX} Old version reminder disabled for this project. " +
-                              $"You can still run the check manually via '{MENU_PATH}'.");
+                    Debug.Log($"{ConstantsData.LOG_PREFIX} Old version reminder disabled for this project. " +
+                              $"You can still run the check manually via '{ConstantsData.OLD_VERSION_MENU_PATH}'.");
                     break;
             }
         }
@@ -126,7 +116,7 @@ namespace JCTool.SceneNexus.LegacyCleanup
         {
             int choice = EditorUtility.DisplayDialogComplex(
                 "Remove Old Version",
-                $"How would you like to remove '{LEGACY_ROOT}'?\n\n" +
+                $"How would you like to remove '{ConstantsData.LEGACY_ROOT}'?\n\n" +
                 "BACK UP & REMOVE (recommended)\n" +
                 "Moves the folder outside of Assets/ into:\n" +
                 $"    <Project>/{BACKUP_ROOT}/<timestamp>/\n" +
@@ -152,7 +142,7 @@ namespace JCTool.SceneNexus.LegacyCleanup
                 case 2:
                     bool confirmed = EditorUtility.DisplayDialog(
                         "Delete Permanently?",
-                        $"'{LEGACY_ROOT}' and everything inside it will be permanently deleted.\n\n" +
+                        $"'{ConstantsData.LEGACY_ROOT}' and everything inside it will be permanently deleted.\n\n" +
                         "This action CANNOT be undone.\n\nAre you sure?",
                         "Delete",
                         "Cancel");
@@ -238,17 +228,17 @@ namespace JCTool.SceneNexus.LegacyCleanup
                     File.Move(sourceMeta, destination + ".meta");
 
                 backupPath = destination;
-                Debug.Log($"{LOG_PREFIX} Old version moved from '{LEGACY_ROOT}' to backup: {destination}");
+                Debug.Log($"{ConstantsData.LOG_PREFIX} Old version moved from '{ConstantsData.LEGACY_ROOT}' to backup: {destination}");
                 return true;
             }
             catch (Exception e)
             {
-                Debug.LogError($"{LOG_PREFIX} Failed to back up the old version: {e}");
+                Debug.LogError($"{ConstantsData.LOG_PREFIX} Failed to back up the old version: {e}");
                 EditorUtility.DisplayDialog(
                     "Backup Failed",
-                    $"Could not move '{LEGACY_ROOT}' to the backup folder.\n\n{e.Message}\n\n" +
+                    $"Could not move '{ConstantsData.LEGACY_ROOT}' to the backup folder.\n\n{e.Message}\n\n" +
                     "Please close any programs that may be using those files and try again, " +
-                    $"or remove the folder manually. You can re-run this check from:\n{MENU_PATH}",
+                    $"or remove the folder manually. You can re-run this check from:\n{ConstantsData.OLD_VERSION_MENU_PATH}",
                     "OK");
                 return false;
             }
@@ -258,17 +248,17 @@ namespace JCTool.SceneNexus.LegacyCleanup
         {
             try
             {
-                FileUtil.DeleteFileOrDirectory(LEGACY_ROOT);
-                FileUtil.DeleteFileOrDirectory(LEGACY_ROOT + ".meta");
-                Debug.Log($"{LOG_PREFIX} Old version deleted from '{LEGACY_ROOT}'.");
+                FileUtil.DeleteFileOrDirectory(ConstantsData.LEGACY_ROOT);
+                FileUtil.DeleteFileOrDirectory(ConstantsData.LEGACY_ROOT + ".meta");
+                Debug.Log($"{ConstantsData.LOG_PREFIX} Old version deleted from '{ConstantsData.LEGACY_ROOT}'.");
                 return true;
             }
             catch (Exception e)
             {
-                Debug.LogError($"{LOG_PREFIX} Failed to delete the old version: {e}");
+                Debug.LogError($"{ConstantsData.LOG_PREFIX} Failed to delete the old version: {e}");
                 EditorUtility.DisplayDialog(
                     "Delete Failed",
-                    $"Could not delete '{LEGACY_ROOT}'.\n\n{e.Message}\n\nPlease remove the folder manually.",
+                    $"Could not delete '{ConstantsData.LEGACY_ROOT}'.\n\n{e.Message}\n\nPlease remove the folder manually.",
                     "OK");
                 return false;
             }
@@ -293,7 +283,7 @@ namespace JCTool.SceneNexus.LegacyCleanup
                 // Fall through to default.
             }
 
-            return DEFAULT_PACKAGE_NAME;
+            return ConstantsData.DEFAULT_PACKAGE_NAME;
         }
     }
 }

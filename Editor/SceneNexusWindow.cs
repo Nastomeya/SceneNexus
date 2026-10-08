@@ -72,7 +72,7 @@ namespace JCTool.SceneNexus
 
         // ─── Menu Entry ────────────────────────────────────────────
 
-        [UnityEditor.MenuItem("Tools/JCTool/Scene Nexus %#o")] // Ctrl+Shift+O
+        [MenuItem(ConstantsData.OPEN_SN_MENU_PATH, priority = 100)] // Ctrl+Shift+O
         public static void ShowWindow()
         {
             var win = GetWindow<SceneNexusWindow>("Scene Nexus");

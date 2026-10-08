@@ -1,7 +1,9 @@
 {
     "name": "JCTool.SceneNexus.LegacyCleanup.Editor",
     "rootNamespace": "JCTool.SceneNexus.LegacyCleanup",
-    "references": [],
+    "references": [
+        "GUID:bfe243015eff093458a93141b0fa5ab2"
+    ],
     "includePlatforms": [
         "Editor"
     ],
